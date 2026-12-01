@@ -1,40 +1,39 @@
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import html
+import html as html_lib
 import json
 import os
 import urllib.parse
 
 # ============================================================
-# SETTINGS - HIER KANNST DU ALLES ANPASSEN
+# SETTINGS - HIER KANNST DU ALLES ÄNDERN
 # ============================================================
 
 SETTINGS = {
-    # Website
+    # Titel und Überschriften
     "PAGE_TITLE": "Social | Messages",
     "HEADLINE": "Share something.",
-    "SUBTITLE": "A simple place to send a message.",
+    "SUBTITLE": "Send your message and stay connected.",
 
-    # Eingabefelder
-    "USERNAME_LABEL": "Your name",
+    # Felder
+    "USERNAME_LABEL": "Name",
     "USERNAME_PLACEHOLDER": "Enter your name",
-    "MESSAGE_LABEL": "Your message",
+    "MESSAGE_LABEL": "Message",
     "MESSAGE_PLACEHOLDER": "Write something...",
 
     # Buttons
     "SEND_BUTTON": "Send message",
     "SENDING_BUTTON": "Sending...",
-    "SEND_ANOTHER_BUTTON": "Send another message",
+    "SEND_ANOTHER_BUTTON": "Send another",
 
     # Meldungen
-    "SUCCESS_TITLE": "Message sent!",
-    "SUCCESS_TEXT": "Your message was successfully submitted.",
-    "ERROR_TEXT": "Something went wrong. Please try again.",
+    "SUCCESS_TITLE": "Sent!",
+    "SUCCESS_TEXT": "✅ Your message has been received.",
+    "ERROR_TEXT": "❌ Error – check your connection and try again.",
 
-    # Footer
-    "FOOTER": "Independent social experience | Powered by Python",
-
-    # Zeichenbegrenzung
+    # Sonstiges
+    "FOOTER": "Powered by Python",
+    "FAVICON_EMOJI": "◎",
     "MAX_USERNAME_LENGTH": 60,
     "MAX_MESSAGE_LENGTH": 300,
 
@@ -47,7 +46,7 @@ S = SETTINGS
 
 
 # ============================================================
-# WEBSITE DESIGN
+# HTML TEMPLATE - INSTAGRAM INSPIRED DESIGN
 # ============================================================
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -55,21 +54,35 @@ TEMPLATE = r"""<!DOCTYPE html>
 
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-
 <title>%%PAGE_TITLE%%</title>
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="%%FAVICON%%">
 
 <style>
 
-/* ==========================================================
-   GENERAL
-========================================================== */
+/* ============================================================
+   GLOBAL
+============================================================ */
+
+:root {
+    --background: %%BACKGROUND_COLOR%%;
+    --blue: %%BUTTON_COLOR%%;
+    --black: #262626;
+    --grey: #737373;
+    --border: #dbdbdb;
+    --light: #fafafa;
+    --white: #ffffff;
+    --green: #22c55e;
+    --red: #ed4956;
+}
 
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
 html {
@@ -77,52 +90,57 @@ html {
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
-                 Roboto, Helvetica, Arial, sans-serif;
-
-    background: %%BACKGROUND_COLOR%%;
-    color: #262626;
-
+    margin: 0;
     min-height: 100vh;
+    background: var(--background);
+    color: var(--black);
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+
     -webkit-font-smoothing: antialiased;
 }
 
-/* ==========================================================
+/* ============================================================
    NAVIGATION
-========================================================== */
+============================================================ */
 
 .navbar {
     height: 66px;
-
-    background: #ffffff;
-    border-bottom: 1px solid #dbdbdb;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
 
     display: flex;
     align-items: center;
     justify-content: space-between;
 
     padding: 0 7%;
-
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
 }
 
-.logo {
+.brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
 
     font-size: 25px;
     font-weight: 800;
     letter-spacing: -1px;
 }
 
-.logo-icon {
-    width: 32px;
-    height: 32px;
+.brand-icon {
+    width: 34px;
+    height: 34px;
 
-    border-radius: 10px;
+    border-radius: 11px;
 
     background: linear-gradient(
         45deg,
@@ -135,93 +153,97 @@ body {
 
     display: grid;
     place-items: center;
-
     color: white;
-    font-size: 23px;
+    font-size: 25px;
 }
 
-.nav-right {
-    color: #737373;
-    font-size: 13px;
-    font-weight: 650;
-    letter-spacing: 1px;
+.nav-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: var(--grey);
 }
 
-/* ==========================================================
+/* ============================================================
    MAIN LAYOUT
-========================================================== */
+============================================================ */
 
-.container {
-    max-width: 1000px;
+.layout {
+    max-width: 1050px;
+    min-height: calc(100vh - 66px);
 
-    margin: 55px auto;
-    padding: 0 20px;
+    margin: auto;
+    padding: 65px 25px;
 
     display: grid;
-    grid-template-columns: 1fr 420px;
-
-    gap: 75px;
+    grid-template-columns: 1fr 440px;
+    gap: 85px;
     align-items: center;
 }
 
-/* ==========================================================
-   LEFT SECTION
-========================================================== */
+/* ============================================================
+   HERO SECTION
+============================================================ */
 
 .hero {
-    padding: 25px;
+    animation: fadeIn .7s ease both;
 }
 
-.hero-label {
-    display: inline-block;
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
 
-    color: #0095f6;
-    background: #eaf5ff;
+    padding: 9px 15px;
 
     border-radius: 30px;
 
-    padding: 8px 14px;
+    background: #eaf5ff;
+    color: var(--blue);
 
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 750;
 
-    margin-bottom: 22px;
+    margin-bottom: 25px;
 }
 
 .hero h1 {
-    font-size: clamp(38px, 5vw, 58px);
+    font-size: clamp(40px, 5vw, 65px);
+    line-height: 1.05;
 
-    line-height: 1.08;
-    letter-spacing: -2.5px;
+    letter-spacing: -3px;
+    font-weight: 800;
 
-    margin-bottom: 18px;
+    margin: 0 0 20px;
 }
 
-.hero p {
-    color: #737373;
+.hero-description {
+    max-width: 410px;
+
+    color: var(--grey);
 
     font-size: 16px;
     line-height: 1.8;
-
-    max-width: 390px;
 }
 
-/* PROFILE */
+/* ============================================================
+   PROFILE
+============================================================ */
 
-.profile-card {
-    margin-top: 35px;
-
+.profile {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 13px;
+
+    margin-top: 40px;
 }
 
-.avatar {
-    width: 58px;
-    height: 58px;
+.profile-ring {
+    width: 62px;
+    height: 62px;
 
-    border-radius: 50%;
     padding: 3px;
+    border-radius: 50%;
 
     background: linear-gradient(
         45deg,
@@ -233,12 +255,12 @@ body {
     );
 }
 
-.avatar-inner {
+.profile-picture {
     width: 100%;
     height: 100%;
 
-    border: 3px solid white;
     border-radius: 50%;
+    border: 3px solid white;
 
     background: #eeeeee;
 
@@ -248,38 +270,38 @@ body {
     font-size: 24px;
 }
 
-.profile-info strong {
+.profile-information strong {
     display: block;
     font-size: 14px;
 }
 
-.profile-info span {
+.profile-information span {
     display: block;
+    margin-top: 5px;
 
-    color: #8e8e8e;
+    color: var(--grey);
     font-size: 12px;
-
-    margin-top: 4px;
 }
 
-/* ==========================================================
+/* ============================================================
    MESSAGE CARD
-========================================================== */
+============================================================ */
 
-.card {
-    background: #ffffff;
+.sheet {
+    width: 100%;
 
-    border: 1px solid #dbdbdb;
-    border-radius: 16px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 15px;
 
-    padding: 30px;
+    padding: 32px;
 
-    box-shadow: 0 15px 50px rgba(0,0,0,.045);
+    box-shadow: 0 12px 45px rgba(0, 0, 0, .035);
 
-    animation: appear .6s ease both;
+    animation: slideUp .65s ease both;
 }
 
-@keyframes appear {
+@keyframes slideUp {
     from {
         opacity: 0;
         transform: translateY(20px);
@@ -291,92 +313,99 @@ body {
     }
 }
 
-/* CARD HEADER */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ============================================================
+   CARD HEADER
+============================================================ */
 
 .card-header {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 13px;
 
-    margin-bottom: 28px;
+    margin-bottom: 30px;
 }
 
-.card-icon {
-    width: 43px;
-    height: 43px;
-
-    border-radius: 12px;
-
-    background: #f3f8ff;
-    color: #0095f6;
+.card-header-icon {
+    width: 45px;
+    height: 45px;
 
     display: grid;
     place-items: center;
 
-    font-size: 21px;
+    background: #f0f7ff;
+    color: var(--blue);
+
+    border-radius: 13px;
+    font-size: 22px;
 }
 
 .card-header h2 {
+    margin: 0;
     font-size: 17px;
     font-weight: 750;
 }
 
 .card-header p {
+    margin: 5px 0 0;
+    color: var(--grey);
     font-size: 12px;
-    color: #8e8e8e;
-
-    margin-top: 4px;
 }
 
-/* ==========================================================
-   INPUT FIELDS
-========================================================== */
+/* ============================================================
+   INPUTS
+============================================================ */
 
 .field {
-    margin-bottom: 19px;
+    margin-bottom: 20px;
 }
 
 .field label {
     display: block;
 
+    margin: 0 0 8px 2px;
+
     font-size: 13px;
     font-weight: 650;
-
-    margin: 0 0 8px 2px;
 }
 
 .field input,
 .field textarea {
     width: 100%;
+    display: block;
 
-    border: 1px solid #dbdbdb;
     background: #fafafa;
+    border: 1px solid var(--border);
 
     border-radius: 10px;
 
-    padding: 14px 15px;
+    padding: 15px 16px;
 
     font-family: inherit;
     font-size: 14px;
 
+    color: var(--black);
     outline: none;
 
-    transition: .2s ease;
+    transition:
+        border-color .2s,
+        background .2s,
+        box-shadow .2s;
 }
 
 .field textarea {
     min-height: 125px;
-
     resize: vertical;
     line-height: 1.6;
-}
-
-.field input:focus,
-.field textarea:focus {
-    border-color: #0095f6;
-    background: #ffffff;
-
-    box-shadow: 0 0 0 3px rgba(0,149,246,.09);
 }
 
 .field input::placeholder,
@@ -384,9 +413,17 @@ body {
     color: #a8a8a8;
 }
 
-/* ==========================================================
-   BUTTON
-========================================================== */
+.field input:focus,
+.field textarea:focus {
+    background: white;
+    border-color: var(--blue);
+
+    box-shadow: 0 0 0 3px rgba(0,149,246,.09);
+}
+
+/* ============================================================
+   SEND BUTTON
+============================================================ */
 
 .btn {
     width: 100%;
@@ -394,17 +431,21 @@ body {
     border: none;
     border-radius: 9px;
 
-    padding: 14px;
+    padding: 15px 20px;
 
-    background: %%BUTTON_COLOR%%;
+    background: var(--blue);
     color: white;
 
+    font-family: inherit;
     font-size: 14px;
     font-weight: 750;
 
     cursor: pointer;
 
-    transition: .2s;
+    transition:
+        transform .15s,
+        filter .2s,
+        opacity .2s;
 }
 
 .btn:hover {
@@ -417,142 +458,205 @@ body {
 }
 
 .btn:disabled {
-    opacity: .5;
+    opacity: .55;
     cursor: not-allowed;
     transform: none;
 }
 
-/* ==========================================================
-   ERROR MESSAGE
-========================================================== */
+.ghost-btn {
+    background: #efefef;
+    color: var(--black);
+}
 
-.error {
-    color: #ed4956;
+.ghost-btn:hover {
+    background: #e5e5e5;
+    filter: none;
+}
 
-    font-size: 13px;
-    text-align: center;
+/* ============================================================
+   LOADING
+============================================================ */
+
+.spin {
+    width: 17px;
+    height: 17px;
+
+    border: 2px solid rgba(255,255,255,.4);
+    border-top-color: white;
+
+    border-radius: 50%;
+
+    animation: rotate .7s linear infinite;
+    display: none;
+}
+
+.sending .spin {
+    display: inline-block;
+}
+
+.sending .btn-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+@keyframes rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================================
+   STATUS
+============================================================ */
+
+#error {
+    min-height: 20px;
 
     margin-top: 13px;
-    min-height: 18px;
+
+    color: var(--red);
+    font-size: 13px;
+    font-weight: 600;
+
+    text-align: center;
 }
 
-/* ==========================================================
-   SUCCESS SCREEN
-========================================================== */
-
-.success {
+.done {
     display: none;
     text-align: center;
-
-    padding: 25px 0;
+    padding: 15px 0 5px;
 }
 
-.success-icon {
-    width: 65px;
-    height: 65px;
+.sent .done {
+    display: block;
+    animation: fadeIn .4s ease both;
+}
 
-    background: #e7f8ed;
-    color: #20a65a;
+.sent form,
+.sent .card-header {
+    display: none;
+}
+
+.check {
+    width: 72px;
+    height: 72px;
+
+    background: #e8f8ee;
+    color: var(--green);
 
     border-radius: 50%;
 
     display: grid;
     place-items: center;
 
-    font-size: 30px;
+    font-size: 32px;
 
     margin: 0 auto 20px;
 }
 
-.success h2 {
+.done h2 {
     font-size: 23px;
-    margin-bottom: 10px;
+    margin: 0 0 10px;
 }
 
-.success p {
-    color: #737373;
-
+.done p {
     font-size: 14px;
+    color: var(--grey);
     line-height: 1.6;
 
-    margin-bottom: 23px;
+    margin: 0 0 25px;
 }
 
-/* ==========================================================
+/* ============================================================
    FOOTER
-========================================================== */
+============================================================ */
 
 .footer {
-    text-align: center;
+    margin-top: 25px;
 
     color: #a8a8a8;
     font-size: 11px;
+    font-weight: 600;
 
-    margin-top: 22px;
-
-    line-height: 1.6;
+    text-align: center;
 }
 
-/* ==========================================================
+/* ============================================================
    TABLET
-========================================================== */
+============================================================ */
 
-@media (max-width: 800px) {
+@media (max-width: 850px) {
 
-    .container {
+    .layout {
         grid-template-columns: 1fr;
+        max-width: 520px;
 
-        max-width: 480px;
-
-        gap: 30px;
-        margin: 30px auto;
+        gap: 35px;
+        padding: 40px 20px;
     }
 
     .hero {
         text-align: center;
-        padding: 10px;
     }
 
-    .hero p {
+    .hero-description {
         margin: auto;
     }
 
-    .profile-card {
+    .profile {
         justify-content: center;
     }
 
     .hero h1 {
-        font-size: 39px;
+        font-size: 43px;
     }
 
 }
 
-/* ==========================================================
+/* ============================================================
    MOBILE
-========================================================== */
+============================================================ */
 
 @media (max-width: 480px) {
 
     .navbar {
+        height: 60px;
         padding: 0 18px;
     }
 
-    .container {
-        margin: 20px auto;
-        padding: 0 13px;
+    .brand {
+        font-size: 22px;
     }
 
-    .card {
-        padding: 23px 19px;
+    .nav-label {
+        font-size: 10px;
     }
 
-    .nav-right {
-        font-size: 11px;
+    .layout {
+        padding: 30px 14px;
+        gap: 30px;
+    }
+
+    .hero h1 {
+        font-size: 39px;
+        letter-spacing: -2px;
+    }
+
+    .hero-description {
+        font-size: 14px;
+    }
+
+    .sheet {
+        padding: 24px 19px;
     }
 
 }
 
-/* REDUCED MOTION */
+/* ============================================================
+   ACCESSIBILITY
+============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -571,178 +675,182 @@ body {
 
 <body>
 
-<!-- ========================================================
+<!-- ==========================================================
      NAVIGATION
-======================================================== -->
+========================================================== -->
 
 <nav class="navbar">
 
-    <div class="logo">
+    <div class="brand">
 
-        <div class="logo-icon">◎</div>
+        <div class="brand-icon">◎</div>
 
         <span>Social</span>
 
     </div>
 
-    <div class="nav-right">
+    <div class="nav-label">
         MESSAGE CENTER
     </div>
 
 </nav>
 
 
-<!-- ========================================================
-     MAIN CONTENT
-======================================================== -->
+<!-- ==========================================================
+     MAIN PAGE
+========================================================== -->
 
-<main class="container">
+<main class="layout">
 
 
-    <!-- LEFT SIDE -->
+    <!-- LEFT SECTION -->
 
-    <section class="hero">
+    <header class="hero">
 
-        <span class="hero-label">
+        <div class="hero-tag">
             ✦ YOUR SOCIAL SPACE
-        </span>
+        </div>
 
         <h1>%%HEADLINE%%</h1>
 
-        <p>%%SUBTITLE%%</p>
+        <p class="hero-description">
+            %%SUBTITLE%%
+        </p>
 
 
-        <!-- PROFILE -->
+        <div class="profile">
 
-        <div class="profile-card">
+            <div class="profile-ring">
 
-            <div class="avatar">
-
-                <div class="avatar-inner">
+                <div class="profile-picture">
                     👤
                 </div>
 
             </div>
 
-            <div class="profile-info">
+            <div class="profile-information">
 
                 <strong>Community</strong>
 
-                <span>
-                    Independent social experience
-                </span>
+                <span>Stay connected</span>
 
             </div>
 
         </div>
 
-    </section>
+    </header>
 
 
+    <!-- RIGHT SECTION -->
 
-    <!-- RIGHT SIDE -->
-
-    <section class="card">
+    <section class="sheet" id="sheet">
 
 
         <!-- FORM -->
 
-        <div id="formArea">
+        <div class="card-header">
 
-            <div class="card-header">
-
-                <div class="card-icon">
-                    ✉
-                </div>
-
-                <div>
-
-                    <h2>New message</h2>
-
-                    <p>
-                        Send your message below
-                    </p>
-
-                </div>
-
+            <div class="card-header-icon">
+                ✉
             </div>
 
+            <div>
 
-            <form id="messageForm" autocomplete="off">
+                <h2>New message</h2>
 
+                <p>Write and send your message</p>
 
-                <!-- USERNAME -->
-
-                <div class="field">
-
-                    <label for="user">
-                        %%USERNAME_LABEL%%
-                    </label>
-
-                    <input
-                        id="user"
-                        name="user"
-                        type="text"
-                        placeholder="%%USERNAME_PLACEHOLDER%%"
-                        maxlength="%%MAX_USERNAME_LENGTH%%"
-                        autocomplete="name"
-                        required
-                    >
-
-                </div>
-
-
-                <!-- MESSAGE -->
-
-                <div class="field">
-
-                    <label for="message">
-                        %%MESSAGE_LABEL%%
-                    </label>
-
-                    <textarea
-                        id="message"
-                        name="word"
-                        placeholder="%%MESSAGE_PLACEHOLDER%%"
-                        maxlength="%%MAX_MESSAGE_LENGTH%%"
-                        required
-                    ></textarea>
-
-                </div>
-
-
-                <!-- SEND BUTTON -->
-
-                <button
-                    class="btn"
-                    id="send"
-                    type="submit"
-                >
-                    %%SEND_BUTTON%%
-                </button>
-
-                <div
-                    class="error"
-                    id="error"
-                    role="alert"
-                ></div>
-
-            </form>
+            </div>
 
         </div>
 
 
+        <form id="form" autocomplete="off" novalidate>
 
-        <!-- SUCCESS MESSAGE -->
+
+            <!-- NAME -->
+
+            <div class="field">
+
+                <label for="user">
+                    %%USERNAME_LABEL%%
+                </label>
+
+                <input
+                    id="user"
+                    name="user"
+                    type="text"
+                    placeholder="%%USERNAME_PLACEHOLDER%%"
+                    maxlength="%%MAX_USERNAME_LENGTH%%"
+                    autocapitalize="none"
+                    autocorrect="off"
+                    spellcheck="false"
+                    required
+                >
+
+            </div>
+
+
+            <!-- MESSAGE -->
+
+            <div class="field">
+
+                <label for="word">
+                    %%MESSAGE_LABEL%%
+                </label>
+
+                <textarea
+                    id="word"
+                    name="word"
+                    placeholder="%%MESSAGE_PLACEHOLDER%%"
+                    maxlength="%%MAX_MESSAGE_LENGTH%%"
+                    required
+                ></textarea>
+
+            </div>
+
+
+            <!-- SEND -->
+
+            <button
+                class="btn"
+                id="send"
+                type="submit"
+                disabled
+            >
+
+                <span class="btn-content">
+
+                    <span class="spin"></span>
+
+                    <span id="sendText">
+                        %%SEND_BUTTON%%
+                    </span>
+
+                </span>
+
+            </button>
+
+
+            <div
+                id="error"
+                role="alert"
+                aria-live="polite"
+            ></div>
+
+
+        </form>
+
+
+        <!-- SUCCESS -->
 
         <div
-            class="success"
-            id="success"
+            class="done"
             role="status"
             aria-live="polite"
         >
 
-            <div class="success-icon">
+            <div class="check">
                 ✓
             </div>
 
@@ -751,7 +859,7 @@ body {
             <p>%%SUCCESS_TEXT%%</p>
 
             <button
-                class="btn"
+                class="btn ghost-btn"
                 id="again"
                 type="button"
             >
@@ -759,7 +867,6 @@ body {
             </button>
 
         </div>
-
 
 
         <!-- FOOTER -->
@@ -774,64 +881,92 @@ body {
 </main>
 
 
-
-<!-- ========================================================
+<!-- ==========================================================
      JAVASCRIPT
-======================================================== -->
+========================================================== -->
 
 <script>
 
-const TEXTS = %%JS_TEXTS%%;
+var T = %%JS_TEXTS%%;
 
-const form = document.getElementById("messageForm");
+(function() {
 
-const send = document.getElementById("send");
+    var sheet = document.getElementById("sheet");
+    var form = document.getElementById("form");
 
-const error = document.getElementById("error");
+    var user = document.getElementById("user");
+    var word = document.getElementById("word");
 
-const formArea = document.getElementById("formArea");
+    var send = document.getElementById("send");
+    var sendText = document.getElementById("sendText");
 
-const success = document.getElementById("success");
-
-
-// SEND MESSAGE
-
-form.addEventListener("submit", async function(e) {
-
-    e.preventDefault();
-
-    if (!form.reportValidity()) {
-        return;
-    }
-
-    const username = document
-        .getElementById("user")
-        .value
-        .trim();
-
-    const message = document
-        .getElementById("message")
-        .value
-        .trim();
+    var error = document.getElementById("error");
+    var again = document.getElementById("again");
 
 
-    if (!username || !message) {
-        return;
+    // Enable button when fields are filled
+
+    function update() {
+
+        send.disabled = !(
+            user.value.trim() &&
+            word.value.trim()
+        );
+
     }
 
 
-    // Loading state
-
-    send.disabled = true;
-
-    send.textContent = TEXTS.sending;
-
-    error.textContent = "";
+    user.addEventListener("input", update);
+    word.addEventListener("input", update);
 
 
-    try {
+    // CTRL + ENTER sends the message
 
-        const response = await fetch("/message", {
+    word.addEventListener("keydown", function(e) {
+
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+
+            e.preventDefault();
+
+            sendWord();
+
+        }
+
+    });
+
+
+    // Form submission
+
+    form.addEventListener("submit", function(e) {
+
+        e.preventDefault();
+
+        sendWord();
+
+    });
+
+
+    // Send message using the ORIGINAL /word endpoint
+
+    function sendWord() {
+
+        if (send.disabled) return;
+
+        var username = user.value.trim();
+        var message = word.value.trim();
+
+        if (!username || !message) return;
+
+        error.textContent = "";
+
+        send.disabled = true;
+
+        sheet.classList.add("sending");
+
+        sendText.textContent = T.sending;
+
+
+        fetch("/word", {
 
             method: "POST",
 
@@ -840,63 +975,62 @@ form.addEventListener("submit", async function(e) {
                     "application/x-www-form-urlencoded"
             },
 
-            body: new URLSearchParams({
+            body:
+                "user=" + encodeURIComponent(username) +
+                "&word=" + encodeURIComponent(message)
 
-                user: username,
+        })
 
-                word: message
+        .then(function(response) {
 
-            })
+            if (!response.ok) {
+                throw new Error("Bad status");
+            }
+
+            // Successful submission
+
+            sheet.classList.add("sent");
+
+            user.value = "";
+            word.value = "";
+
+        })
+
+        .catch(function() {
+
+            error.textContent = T.error;
+
+        })
+
+        .then(function() {
+
+            sheet.classList.remove("sending");
+
+            sendText.textContent = T.send;
+
+            update();
 
         });
 
-
-        if (!response.ok) {
-
-            throw new Error("Request failed");
-
-        }
-
-
-        // Show success screen
-
-        formArea.style.display = "none";
-
-        success.style.display = "block";
-
-        form.reset();
-
-
-    } catch (err) {
-
-        error.textContent = TEXTS.error;
-
-        send.disabled = false;
-
-        send.textContent = TEXTS.send;
-
     }
 
-});
 
+    // Send another message
 
-// SEND ANOTHER MESSAGE
+    again.addEventListener("click", function() {
 
-document
-    .getElementById("again")
-    .addEventListener("click", function() {
+        sheet.classList.remove("sent");
 
-        success.style.display = "none";
+        user.focus();
 
-        formArea.style.display = "block";
-
-        send.disabled = false;
-
-        send.textContent = TEXTS.send;
-
-        document.getElementById("user").focus();
+        update();
 
     });
+
+
+    update();
+
+})();
 
 </script>
 
@@ -906,25 +1040,41 @@ document
 
 
 # ============================================================
-# BUILD WEBSITE
+# BUILD PAGE
 # ============================================================
 
 def build_page():
 
     page = TEMPLATE
 
+    favicon_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'viewBox="0 0 100 100">'
+        '<rect width="100" height="100" rx="22" fill="'
+        + S["BUTTON_COLOR"]
+        + '"/>'
+        '<text x="50" y="72" font-size="65" '
+        'text-anchor="middle" fill="white">'
+        + html_lib.escape(S["FAVICON_EMOJI"])
+        + '</text></svg>'
+    )
+
     values = dict(S)
+
+    values["FAVICON"] = (
+        "data:image/svg+xml,"
+        + urllib.parse.quote(favicon_svg)
+    )
 
     js_texts = json.dumps(
         {
             "send": S["SEND_BUTTON"],
             "sending": S["SENDING_BUTTON"],
-            "error": S["ERROR_TEXT"]
+            "error": S["ERROR_TEXT"],
         },
-        ensure_ascii=False
+        ensure_ascii=False,
     )
 
-    # Prevent HTML script-tag injection in JavaScript strings
     js_texts = (
         js_texts
         .replace("<", "\\u003c")
@@ -932,29 +1082,21 @@ def build_page():
         .replace("&", "\\u0026")
     )
 
-    # Replace HTML placeholders
-
     for key, value in values.items():
 
-        placeholder = "%%" + key + "%%"
-
         page = page.replace(
-            placeholder,
-            html.escape(str(value), quote=True)
+            "%%" + key + "%%",
+            html_lib.escape(str(value), quote=True)
         )
-
-    # Replace JavaScript texts
 
     page = page.replace(
         "%%JS_TEXTS%%",
         js_texts
     )
 
-    # Check for missing placeholders
-
     if "%%" in page:
 
-        raise RuntimeError(
+        raise SystemExit(
             "Error: A placeholder was not replaced."
         )
 
@@ -965,30 +1107,23 @@ PAGE = build_page()
 
 
 # ============================================================
-# PYTHON HTTP SERVER
+# ORIGINAL PYTHON SERVER
 # ============================================================
 
 class Handler(BaseHTTPRequestHandler):
-
-    server_version = "SocialServer/1.0"
-
-
-    # --------------------------------------------------------
-    # RESPONSE
-    # --------------------------------------------------------
 
     def _send(
         self,
         code,
         body=b"",
-        content_type="text/plain; charset=utf-8"
+        ctype="text/plain; charset=utf-8"
     ):
 
         self.send_response(code)
 
         self.send_header(
             "Content-Type",
-            content_type
+            ctype
         )
 
         self.send_header(
@@ -1001,11 +1136,6 @@ class Handler(BaseHTTPRequestHandler):
             "nosniff"
         )
 
-        self.send_header(
-            "Referrer-Policy",
-            "strict-origin-when-cross-origin"
-        )
-
         self.end_headers()
 
         if self.command != "HEAD":
@@ -1013,9 +1143,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
 
-    # --------------------------------------------------------
     # GET REQUEST
-    # --------------------------------------------------------
 
     def do_GET(self):
 
@@ -1023,7 +1151,7 @@ class Handler(BaseHTTPRequestHandler):
             self.path
         ).path
 
-        if path in ("/", "/index.html"):
+        if path in ("", "/", "/index.html"):
 
             self._send(
                 200,
@@ -1046,42 +1174,12 @@ class Handler(BaseHTTPRequestHandler):
             )
 
 
-    # --------------------------------------------------------
     # HEAD REQUEST
-    # --------------------------------------------------------
 
-    def do_HEAD(self):
-
-        path = urllib.parse.urlparse(
-            self.path
-        ).path
-
-        if path in ("/", "/index.html"):
-
-            self._send(
-                200,
-                PAGE,
-                "text/html; charset=utf-8"
-            )
-
-        elif path == "/health":
-
-            self._send(
-                200,
-                b"OK"
-            )
-
-        else:
-
-            self._send(
-                404,
-                b"Not found"
-            )
+    do_HEAD = do_GET
 
 
-    # --------------------------------------------------------
-    # POST REQUEST - RECEIVE MESSAGE
-    # --------------------------------------------------------
+    # POST REQUEST
 
     def do_POST(self):
 
@@ -1089,7 +1187,7 @@ class Handler(BaseHTTPRequestHandler):
             self.path
         ).path
 
-        if path != "/message":
+        if path != "/word":
 
             self._send(
                 404,
@@ -1101,61 +1199,34 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
 
-            length = int(
-                self.headers.get(
-                    "Content-Length",
-                    0
-                )
+            length = min(
+                int(self.headers.get("Content-Length", 0)),
+                10000
             )
-
-            if length <= 0 or length > 10000:
-
-                self._send(
-                    413,
-                    b"Invalid request size"
-                )
-
-                return
-
 
             data = self.rfile.read(
                 length
             ).decode(
-                "utf-8"
+                "utf-8",
+                errors="replace"
             )
 
-
-            info = urllib.parse.parse_qs(
-                data
-            )
+            info = urllib.parse.parse_qs(data)
 
 
             username = info.get(
                 "user",
                 [""]
-            )[0].strip()
+            )[0][:int(S["MAX_USERNAME_LENGTH"])]
 
 
             message = info.get(
                 "word",
                 [""]
-            )[0].strip()
+            )[0][:int(S["MAX_MESSAGE_LENGTH"])]
 
 
-            # Character limits
-
-            username = username[
-                :int(S["MAX_USERNAME_LENGTH"])
-            ]
-
-            message = message[
-                :int(S["MAX_MESSAGE_LENGTH"])
-            ]
-
-
-            # Empty input protection
-
-            if not username or not message:
+            if not username.strip() or not message.strip():
 
                 self._send(
                     400,
@@ -1165,16 +1236,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
 
 
-            # Show message in Render logs
+            # MESSAGE IN RENDER SERVER LOGS
 
             print(
-                "\n"
-                "====================================\n"
-                "           NEW MESSAGE\n"
-                "====================================\n"
-                f"Name: {username}\n"
-                f"Message: {message}\n"
-                "====================================\n",
+                f"NEW MESSAGE - {username} {message}",
                 flush=True
             )
 
@@ -1193,9 +1258,7 @@ class Handler(BaseHTTPRequestHandler):
             )
 
 
-    # --------------------------------------------------------
     # SERVER LOGGING
-    # --------------------------------------------------------
 
     def log_message(self, format, *args):
 
@@ -1207,7 +1270,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 # ============================================================
-# START SERVER - RENDER COMPATIBLE
+# RENDER SERVER START
 # ============================================================
 
 port = int(
@@ -1222,23 +1285,11 @@ server = ThreadingHTTPServer(
     Handler
 )
 
-
 print("====================================")
 print("       SOCIAL SERVER STARTED")
 print("====================================")
-print(f"Server port: {port}")
+print("Server running on port:", port)
 print("Status: Online")
 print("====================================")
 
-
-try:
-
-    server.serve_forever()
-
-except KeyboardInterrupt:
-
-    print("\nServer shutting down...")
-
-finally:
-
-    server.server_close()
+server.serve_forever()
