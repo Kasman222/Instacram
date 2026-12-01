@@ -126,35 +126,3 @@ button { -webkit-tap-highlight-color: transparent; }
     background: #efefef;
     color: var(--muted);
     font-size: 14px;
-}
-.searchbox svg { width: 16px; height: 16px; }
-.top-actions { display: flex; align-items: center; gap: 19px; color: var(--text); }
-.top-actions svg { width: 23px; height: 23px; display: block; }
-.top-avatar, .mini-avatar {
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #f4d8c8, #e6bca8 48%, #9a6d61);
-    color: white;
-    font-weight: 700;
-}
-.top-avatar { width: 27px; height: 27px; font-size: 12px; }
-
-/* Main three-column Instagram-like layout */
-.app {
-    width: min(1200px, calc(100% - 44px));
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 220px minmax(0, 620px) 280px;
-    gap: 32px;
-    align-items: start;
-}
-.left-sidebar {
-    min-height: calc(100vh - 62px);
-    padding: 28px 0 22px;
-    border-right: 1px solid transparent;
-    position: sticky;
-    top: 62px;
-}
-.side-nav { display: flex; flex-direction: column; gap: 7px; }
-.nav-item {
