@@ -1,1 +1,1 @@
-pip install -r requirements.txt
+# No external dependencies required
