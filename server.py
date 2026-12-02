@@ -9,30 +9,23 @@ import urllib.parse
 #  Aendere nur den Text in Anfuehrungszeichen ("...") rechts vom Doppelpunkt.
 # =====================================================================
 SETTINGS = {
-    # --- Titel & Ueberschriften ---
+    # --- Browser-Tab ---
     "PAGE_TITLE": "Schreib mir",
-    "HEADLINE": "Schick mir eine Nachricht",
-    "SUBTITLE": "100% anonym - ich seh nicht, wer du bist",
 
-    # --- Felder ---
-    "USERNAME_LABEL": "Name",
+    # --- Kopfzeile (wie ein Instagram-DM-Chat) ---
+    "NAME": "Schick mir was",
+    "STATUS": "Aktiv jetzt",
+
+    # --- Erste Nachricht im Chat (von "dir") ---
+    "OPENING_MESSAGE": "Schick mir, was du schon immer sagen wolltest - komplett anonym, ich seh nicht, wer's war.",
+
+    # --- Eingabefelder ---
     "USERNAME_PLACEHOLDER": "Dein Name (optional)",
-    "MESSAGE_LABEL": "Nachricht",
-    "MESSAGE_PLACEHOLDER": "Schreib, was du schon immer sagen wolltest ...",
-
-    # --- Buttons ---
-    "SEND_BUTTON": "Senden",
-    "SENDING_BUTTON": "Wird gesendet ...",
-    "SEND_ANOTHER_BUTTON": "Noch eine schicken",
-
-    # --- Meldungen ---
-    "SUCCESS_TITLE": "Gesendet!",
-    "SUCCESS_TEXT": "Deine Nachricht ist angekommen.",
-    "ERROR_TEXT": "Fehler - pruef deine Verbindung und versuch's nochmal.",
+    "MESSAGE_PLACEHOLDER": "Nachricht ...",
+    "ERROR_TEXT": "Nicht gesendet - pruef deine Verbindung.",
 
     # --- Sonstiges ---
-    "FOOTER": "made with Python",
-    "FAVICON_EMOJI": "\U0001F49C",  # lilafarbenes Herz
+    "FAVICON_EMOJI": "\U0001F49C",  # lilafarbenes Herz, taucht auch im Avatar auf
     "MAX_USERNAME_LENGTH": 60,
     "MAX_MESSAGE_LENGTH": 300,
 
@@ -52,19 +45,21 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <title>%%PAGE_TITLE%%</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="%%BACKGROUND_COLOR%%">
-<meta property="og:title" content="%%PAGE_TITLE%%">
-<meta property="og:description" content="%%SUBTITLE%%">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:title" content="%%NAME%%">
+<meta property="og:description" content="%%OPENING_MESSAGE%%">
 <link rel="icon" href="%%FAVICON%%">
 <style>
 :root{
-  --bg: %%BACKGROUND_COLOR%%;
+  --page-bg: %%BACKGROUND_COLOR%%;
   --gradient: %%GRADIENT%%;
   --ink: #16191C;
   --muted: #8E8E93;
-  --field: #F0F0F0;
+  --hairline: #EFEFEF;
+  --bubble-in: #F0F0F0;
   --white: #FFFFFF;
   --red: #ED4956;
+  --online: #3DD16A;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -72,152 +67,146 @@ TEMPLATE = """<!DOCTYPE html>
 html,body{height:100%}
 body{
   margin:0;
-  background:var(--bg);
+  background:var(--white);
   color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
+  overflow:hidden;
 }
-.stage{
-  min-height:100%;
-  min-height:100dvh;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:flex-end;
-  padding-top:var(--safe-t);
-  position:relative;
-}
-.hero{
-  flex:1;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  padding:28px 24px 20px;
-}
-.ring{
-  width:92px;height:92px;border-radius:50%;
-  padding:4px;
-  background:var(--gradient);
-  display:grid;place-items:center;
-  box-shadow:0 12px 28px rgba(0,0,0,.12);
-}
-.ring-inner{
-  width:100%;height:100%;border-radius:50%;
-  background:var(--white);
-  display:grid;place-items:center;
-}
-.ring-inner svg{width:36px;height:36px}
-h1{
-  margin:18px 0 6px;
-  font-size:clamp(26px,6vw,34px);
-  font-weight:800;
-  letter-spacing:-0.02em;
-  line-height:1.1;
-}
-.subtitle{
+.app{
+  width:100%;
+  max-width:460px;
   margin:0 auto;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  background:var(--white);
+  animation:fadein .35s ease both;
+}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* --- Kopfzeile --- */
+.topbar{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:calc(10px + var(--safe-t)) 12px 10px;
+  border-bottom:1px solid var(--hairline);
+}
+.back{color:var(--ink);display:flex}
+.back svg{width:22px;height:22px}
+.avatar-ring{
+  width:38px;height:38px;border-radius:50%;padding:2.5px;
+  background:var(--gradient);
+  display:grid;place-items:center;flex:0 0 auto;
+}
+.avatar-inner{
+  width:100%;height:100%;border-radius:50%;background:var(--white);
+  display:grid;place-items:center;font-size:16px;
+}
+.who{flex:1;min-width:0}
+.who-name{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:1px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--online);flex:0 0 auto}
+
+/* --- Chat-Verlauf --- */
+.thread{
+  flex:1 1 auto;
+  overflow-y:auto;
+  background:var(--page-bg);
+  padding:16px 14px 6px;
+  display:flex;
+  flex-direction:column;
+}
+.day-divider{align-self:center;font-size:12px;color:var(--muted);margin-bottom:16px}
+.bubble{
+  max-width:78%;
+  padding:10px 14px;
+  border-radius:20px;
   font-size:15px;
-  font-weight:500;
-  color:var(--muted);
-  max-width:300px;
-  line-height:1.4;
+  line-height:1.35;
+  margin-bottom:4px;
+  word-wrap:break-word;
+  white-space:pre-wrap;
 }
-.sheet{
-  width:100%;
-  max-width:480px;
-  background:var(--white);
-  border-radius:28px 28px 0 0;
-  padding:28px 24px calc(20px + var(--safe-b));
-  box-shadow:0 -10px 40px rgba(0,0,0,.10);
-  position:relative;
-  animation:rise .5s cubic-bezier(.2,.9,.25,1) both;
-}
-@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.grab{width:40px;height:4px;border-radius:4px;background:#E5E5E5;margin:-12px auto 20px}
-.field{margin-bottom:16px}
-.field-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 7px}
-.field label{
-  display:block;
-  font-size:13px;
-  font-weight:700;
-  color:var(--muted);
-  margin:0 4px 7px;
-}
-.field-head label{margin:0}
-.counter{font-size:12px;color:var(--muted)}
-.field input,.field textarea{
-  width:100%;
-  background:var(--field);
-  border:2px solid transparent;
-  border-radius:16px;
-  padding:14px 16px;
-  font:inherit;
-  font-size:16px;
+.bubble-in{
+  background:var(--bubble-in);
   color:var(--ink);
-  outline:none;
-  resize:none;
-  transition:border-color .15s,background .15s,box-shadow .15s;
+  border-bottom-left-radius:6px;
+  align-self:flex-start;
 }
-.field textarea{min-height:104px;line-height:1.4}
-.field input::placeholder,.field textarea::placeholder{color:#ACACAC}
-.field input:focus,.field textarea:focus{
-  background:var(--white);
-  border-color:#D62976;
-  box-shadow:0 0 0 4px rgba(214,41,118,.12);
-}
-.btn{
-  width:100%;
-  border:0;
-  border-radius:999px;
-  padding:16px 24px;
+.bubble-out{
   background:var(--gradient);
   color:var(--white);
+  border-bottom-right-radius:6px;
+  align-self:flex-end;
+}
+.bubble-time{
+  font-size:11px;color:var(--muted);align-self:flex-end;margin:0 4px 14px 0;
+}
+.typing{display:flex;gap:4px;padding:13px 16px}
+.typing span{width:6px;height:6px;border-radius:50%;background:#B0B3B8;animation:bounce 1.2s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.reveal{animation:pop-in .3s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes pop-in{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+/* --- Eingabe --- */
+.composer{
+  flex:0 0 auto;
+  background:var(--white);
+  border-top:1px solid var(--hairline);
+  padding:6px 12px calc(8px + var(--safe-b));
+}
+.name-input{
+  width:100%;border:0;outline:none;background:transparent;
+  font:inherit;font-size:12px;color:var(--muted);
+  padding:4px 10px 2px;
+}
+.name-input::placeholder{color:#C7C7C7}
+#error{min-height:16px;font-size:12px;font-weight:600;color:var(--red);text-align:center;padding:0 10px}
+.composer-row{display:flex;align-items:flex-end;gap:8px;padding-top:2px}
+.message-input{
+  flex:1;
+  border:1px solid #DBDBDB;
+  border-radius:20px;
+  padding:9px 16px;
   font:inherit;
-  font-size:16px;
-  font-weight:800;
-  cursor:pointer;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  transition:transform .12s,filter .15s;
-  box-shadow:0 10px 24px rgba(214,41,118,.3);
+  font-size:15px;
+  color:var(--ink);
+  resize:none;
+  max-height:110px;
+  outline:none;
+  transition:border-color .15s;
 }
-.btn:active{transform:scale(.97)}
-.btn:disabled{background:#D5D9DE;box-shadow:none;cursor:not-allowed;color:var(--white)}
-.btn.ghost-btn{background:var(--field);color:var(--ink);box-shadow:none}
-.spin{
-  width:18px;height:18px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.4);
-  border-top-color:#fff;
-  animation:spin .7s linear infinite;
-  display:none;
+.message-input::placeholder{color:#ACACAC}
+.message-input:focus{border-color:#B0B0B0}
+.send-btn{
+  width:38px;height:38px;border-radius:50%;border:0;flex:0 0 auto;
+  display:grid;place-items:center;cursor:pointer;
+  background:var(--bubble-in);
+  color:#B0B3B8;
+  transition:background .15s,color .15s;
 }
-.sending .spin{display:block}
+.send-btn.active{background:var(--gradient);color:var(--white)}
+.send-btn:disabled{cursor:not-allowed}
+.send-btn svg{width:17px;height:17px}
+.send-btn .spin{display:none;width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.send-btn.sending svg{display:none}
+.send-btn.sending .spin{display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
-#error{min-height:18px;margin:10px 4px 0;font-size:13px;font-weight:700;color:var(--red);text-align:center}
-.done{display:none;text-align:center;padding:4px 0}
-.sent .done{display:block;animation:pop .4s cubic-bezier(.2,1.4,.4,1) both}
-.sent form{display:none}
-@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
-.check{
-  width:76px;height:76px;margin:4px auto 16px;border-radius:50%;
-  background:var(--gradient);
-  display:grid;place-items:center;
-  box-shadow:0 10px 24px rgba(214,41,118,.3);
-}
-.check svg{width:38px;height:38px}
-.done h2{margin:0 0 6px;font-size:22px}
-.done p{margin:0 0 20px;color:var(--muted);font-size:15px}
-.footer{margin-top:16px;text-align:center;font-size:11px;font-weight:600;color:#C7C7C7}
+
 @media (min-width:700px){
-  .stage{justify-content:center;padding:32px}
-  .hero{flex:0;padding:0 0 24px}
-  .sheet{border-radius:32px;box-shadow:0 30px 70px rgba(0,0,0,.16)}
-  .grab{display:none}
+  body{background:var(--page-bg);overflow:auto}
+  .app{
+    height:min(88vh,820px);
+    margin-top:max(4vh, 16px);
+    border-radius:26px;
+    overflow:hidden;
+    box-shadow:0 30px 70px rgba(0,0,0,.16);
+  }
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
@@ -225,94 +214,77 @@ h1{
 </style>
 </head>
 <body>
-<main class="stage" id="stage">
+<div class="app">
 
-  <header class="hero">
-    <div class="ring">
-      <div class="ring-inner">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <defs>
-            <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
-              %%GRADIENT_STOPS%%
-            </linearGradient>
-          </defs>
-          <path d="M3 11.5L21 3L13 21L11 13L3 11.5Z" fill="none" stroke="url(#grad)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
-        </svg>
-      </div>
+  <header class="topbar">
+    <span class="back" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </span>
+    <span class="avatar-ring"><span class="avatar-inner">%%FAVICON_EMOJI%%</span></span>
+    <div class="who">
+      <div class="who-name">%%NAME%%</div>
+      <div class="who-status"><span class="dot"></span>%%STATUS%%</div>
     </div>
-    <h1>%%HEADLINE%%</h1>
-    <p class="subtitle">%%SUBTITLE%%</p>
   </header>
 
-  <section class="sheet" id="sheet">
-    <div class="grab" aria-hidden="true"></div>
+  <main class="thread" id="thread">
+    <div class="day-divider">Heute</div>
+    <div class="bubble bubble-in typing" id="typing"><span></span><span></span><span></span></div>
+    <div class="bubble bubble-in" id="opener" hidden>%%OPENING_MESSAGE%%</div>
+  </main>
 
-    <form id="form" autocomplete="off" novalidate>
-      <div class="field">
-        <label for="name">%%USERNAME_LABEL%%</label>
-        <input id="name" name="name" placeholder="%%USERNAME_PLACEHOLDER%%" maxlength="%%MAX_USERNAME_LENGTH%%" autocorrect="off">
-      </div>
-
-      <div class="field">
-        <div class="field-head">
-          <label for="message">%%MESSAGE_LABEL%%</label>
-          <span class="counter" id="counter">0 / %%MAX_MESSAGE_LENGTH%%</span>
-        </div>
-        <textarea id="message" name="message" placeholder="%%MESSAGE_PLACEHOLDER%%" maxlength="%%MAX_MESSAGE_LENGTH%%"></textarea>
-      </div>
-
-      <button class="btn" id="send" type="submit" disabled>
+  <form class="composer" id="form" autocomplete="off" novalidate>
+    <input class="name-input" id="name" maxlength="%%MAX_USERNAME_LENGTH%%" placeholder="%%USERNAME_PLACEHOLDER%%" aria-label="Dein Name">
+    <div id="error" role="alert"></div>
+    <div class="composer-row">
+      <textarea class="message-input" id="message" rows="1" maxlength="%%MAX_MESSAGE_LENGTH%%" placeholder="%%MESSAGE_PLACEHOLDER%%" aria-label="Nachricht"></textarea>
+      <button class="send-btn" id="send" type="submit" disabled aria-label="Senden">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5L21 3L13 21L11 13L3 11.5Z"/></svg>
         <span class="spin"></span>
-        <span id="sendText">%%SEND_BUTTON%%</span>
       </button>
-      <div id="error" role="alert"></div>
-    </form>
-
-    <div class="done" role="status" aria-live="polite">
-      <div class="check">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 12.5l4.5 4.5L19 7.5"/>
-        </svg>
-      </div>
-      <h2>%%SUCCESS_TITLE%%</h2>
-      <p>%%SUCCESS_TEXT%%</p>
-      <button class="btn ghost-btn" id="again" type="button">%%SEND_ANOTHER_BUTTON%%</button>
     </div>
+  </form>
 
-    <div class="footer">%%FOOTER%%</div>
-  </section>
-
-</main>
+</div>
 
 <script>
 var T = %%JS_TEXTS%%;
 
 (function () {
-  var stage = document.getElementById('stage');
+  var thread = document.getElementById('thread');
+  var typing = document.getElementById('typing');
+  var opener = document.getElementById('opener');
   var form = document.getElementById('form');
   var nameField = document.getElementById('name');
   var messageField = document.getElementById('message');
   var send = document.getElementById('send');
-  var sendText = document.getElementById('sendText');
   var error = document.getElementById('error');
-  var counter = document.getElementById('counter');
-  var again = document.getElementById('again');
 
-  function updateButton() {
-    send.disabled = !messageField.value.trim();
+  setTimeout(function () {
+    typing.remove();
+    opener.hidden = false;
+    opener.classList.add('reveal');
+    thread.scrollTop = thread.scrollHeight;
+  }, 1100);
+
+  function updateSendState() {
+    var has = !!messageField.value.trim();
+    send.disabled = !has;
+    send.classList.toggle('active', has);
   }
-  function updateCounter() {
-    counter.textContent = messageField.value.length + ' / ' + T.maxMessage;
+
+  function autoGrow() {
+    messageField.style.height = 'auto';
+    messageField.style.height = Math.min(messageField.scrollHeight, 110) + 'px';
   }
 
   messageField.addEventListener('input', function () {
-    updateButton();
-    updateCounter();
+    autoGrow();
+    updateSendState();
   });
-  nameField.addEventListener('input', updateButton);
 
   messageField.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
@@ -323,43 +295,51 @@ var T = %%JS_TEXTS%%;
     sendMessage();
   });
 
+  function appendBubble(text) {
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble bubble-out reveal';
+    bubble.textContent = text;
+    thread.appendChild(bubble);
+
+    var time = document.createElement('div');
+    time.className = 'bubble-time';
+    time.textContent = new Date().toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+    thread.appendChild(time);
+
+    thread.scrollTop = thread.scrollHeight;
+  }
+
   function sendMessage() {
-    if (send.disabled) return;
+    var text = messageField.value.trim();
+    if (!text || send.disabled) return;
+
     error.textContent = '';
     send.disabled = true;
-    stage.classList.add('sending');
-    sendText.textContent = T.sending;
+    send.classList.add('sending');
 
     fetch('/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
       body: 'name=' + encodeURIComponent(nameField.value.trim()) +
-            '&message=' + encodeURIComponent(messageField.value.trim())
+            '&message=' + encodeURIComponent(text)
     })
       .then(function (r) {
         if (!r.ok) throw new Error('bad status');
-        stage.classList.add('sent');
-        nameField.value = '';
+        appendBubble(text);
         messageField.value = '';
-        updateCounter();
+        autoGrow();
       })
       .catch(function () {
         error.textContent = T.error;
       })
       .then(function () {
-        stage.classList.remove('sending');
-        sendText.textContent = T.send;
-        updateButton();
+        send.classList.remove('sending');
+        updateSendState();
+        messageField.focus();
       });
   }
 
-  again.addEventListener('click', function () {
-    stage.classList.remove('sent');
-    nameField.focus();
-  });
-
-  updateButton();
-  updateCounter();
+  updateSendState();
 })();
 </script>
 </body>
@@ -370,13 +350,8 @@ var T = %%JS_TEXTS%%;
 def build_page():
     page = TEMPLATE
     colors = S["GRADIENT_COLORS"]
-    den = max(len(colors) - 1, 1)
-
     gradient_css = "linear-gradient(135deg, " + ", ".join(colors) + ")"
-    gradient_stops_svg = "".join(
-        f'<stop offset="{round(i / den * 100)}%" stop-color="{c}"/>'
-        for i, c in enumerate(colors)
-    )
+
     favicon_svg = (
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"
         f"<rect width='100' height='100' rx='24' fill='{colors[len(colors) // 2]}'/>"
@@ -392,15 +367,9 @@ def build_page():
         page = page.replace("%%" + key + "%%", html_lib.escape(str(value), quote=True))
 
     page = page.replace("%%GRADIENT%%", gradient_css)
-    page = page.replace("%%GRADIENT_STOPS%%", gradient_stops_svg)
 
     js_texts = json.dumps(
-        {
-            "send": S["SEND_BUTTON"],
-            "sending": S["SENDING_BUTTON"],
-            "error": S["ERROR_TEXT"],
-            "maxMessage": S["MAX_MESSAGE_LENGTH"],
-        },
+        {"error": S["ERROR_TEXT"], "maxMessage": S["MAX_MESSAGE_LENGTH"]},
         ensure_ascii=False,
     ).replace("</", "<\\/")
     page = page.replace("%%JS_TEXTS%%", js_texts)
